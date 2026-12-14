@@ -59,7 +59,7 @@ jobs:
           flutter --version
           make ios-prepare
 
-      - name: Patch iOS Info.plist for Yexing branding and scheme lock
+      - name: Patch iOS Info.plist and AppIcon for Yexing branding and Xcode 16
         shell: bash
         run: |
           plist="ios/Runner/Info.plist"
@@ -68,6 +68,26 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :FlutterDeepLinkingEnabled false" "$plist" || \
             /usr/libexec/PlistBuddy -c "Add :FlutterDeepLinkingEnabled bool false" "$plist"
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$plist"
+          # Upstream uses Xcode 26 AppIcon.icon (Icon Composer); provide a standard AppIcon.appiconset for Xcode 16.
+          icon_dir="ios/Runner/Assets.xcassets/AppIcon.appiconset"
+          mkdir -p "$icon_dir"
+          cp "assets/images/source/ic_launcher_border.png" "$icon_dir/AppIcon-1024.png"
+          cat > "$icon_dir/Contents.json" <<'EOF'
+          {
+            "images" : [
+              {
+                "filename" : "AppIcon-1024.png",
+                "idiom" : "universal",
+                "platform" : "ios",
+                "size" : "1024x1024"
+              }
+            ],
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
 
       - name: Analyze V2Board and modified files
         shell: bash
