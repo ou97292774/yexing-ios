@@ -124,8 +124,10 @@ jobs:
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          app="build/ios/iphoneos/Runner.app"
-          test -d "$app" || { echo "Runner.app not found"; exit 1; }
+          app="$(find build/ios/iphoneos -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          test -n "$app" && test -d "$app" || { echo "No .app bundle found"; ls -la build/ios/iphoneos || true; exit 1; }
+          echo "Found app bundle: $app"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$app/Info.plist" || true
           ls -la "$app"
           ls -la "$app/PlugIns" || true
           mkdir -p dist/Payload
