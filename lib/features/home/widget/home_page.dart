@@ -11,7 +11,6 @@ import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/profile/widget/profile_tile.dart';
 import 'package:hiddify/features/proxy/active/active_proxy_card.dart';
 import 'package:hiddify/features/proxy/active/active_proxy_delay_indicator.dart';
-import 'package:hiddify/gen/assets.gen.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sliver_tools/sliver_tools.dart';
@@ -239,7 +238,10 @@ class HomeTitle extends ConsumerWidget {
         // Both sides: the SVG is decoded after the first frame, and until then flutter_svg lays
         // out an empty box of the given size. With the height alone that box had no width,
         // so the title moved right when the logo arrived (#2789).
-        Assets.images.logo.svg(width: 24, height: 24),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: Image.asset('assets/images/source/ic_launcher_border.png', width: 24, height: 24, fit: BoxFit.cover),
+        ),
         const Gap(8),
         Text.rich(
           TextSpan(

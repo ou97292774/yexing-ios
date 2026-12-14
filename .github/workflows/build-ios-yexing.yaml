@@ -68,10 +68,12 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :FlutterDeepLinkingEnabled false" "$plist" || \
             /usr/libexec/PlistBuddy -c "Add :FlutterDeepLinkingEnabled bool false" "$plist"
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$plist"
-          # Upstream uses Xcode 26 AppIcon.icon (Icon Composer); provide a standard AppIcon.appiconset for Xcode 16.
+          # Apply custom Yexing app icon to Flutter assets, Xcode 16 AppIcon.appiconset, and LaunchImage.
+          icon_src=".github/assets/yexing_app_icon_1024.png"
+          cp "$icon_src" "assets/images/source/ic_launcher_border.png"
           icon_dir="ios/Runner/Assets.xcassets/AppIcon.appiconset"
           mkdir -p "$icon_dir"
-          cp "assets/images/source/ic_launcher_border.png" "$icon_dir/AppIcon-1024.png"
+          cp "$icon_src" "$icon_dir/AppIcon-1024.png"
           cat > "$icon_dir/Contents.json" <<'EOF'
           {
             "images" : [
@@ -88,6 +90,12 @@ jobs:
             }
           }
           EOF
+          launch_dir="ios/Runner/Assets.xcassets/LaunchImage.imageset"
+          if [ -d "$launch_dir" ]; then
+            sips -z 256 256 "$icon_src" --out "$launch_dir/LaunchImage.png" >/dev/null
+            sips -z 512 512 "$icon_src" --out "$launch_dir/LaunchImage@2x.png" >/dev/null
+            sips -z 768 768 "$icon_src" --out "$launch_dir/LaunchImage@3x.png" >/dev/null
+          fi
 
       - name: Analyze V2Board and modified files
         shell: bash
@@ -132,6 +140,7 @@ jobs:
           ls -la "$app/PlugIns" || true
           mkdir -p dist/Payload
           cp -R "$app" dist/Payload/
+          rm -rf dist/Payload/*.app/AppIcon.icon
           find dist/Payload -name "_CodeSignature" -type d -exec rm -rf {} +
           ipa_name="Yexing-${VERSION}-ios-unsigned.ipa"
           (cd dist && zip -r -y -q "$ipa_name" Payload)
