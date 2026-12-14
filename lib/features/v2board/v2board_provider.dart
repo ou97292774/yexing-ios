@@ -225,7 +225,7 @@ class V2BoardAccountNotifier extends Notifier<V2BoardAccountState> {
           )
           .run();
 
-      return result.fold(
+      final synced = result.fold<bool>(
         (failure) {
           final msg = failure.toString();
           state = state.copyWith(syncingSubscription: false, error: msg);
@@ -242,6 +242,7 @@ class V2BoardAccountNotifier extends Notifier<V2BoardAccountState> {
           return true;
         },
       );
+      return synced;
     } catch (e) {
       final msg = _errorText(e);
       state = state.copyWith(syncingSubscription: false, error: msg);
