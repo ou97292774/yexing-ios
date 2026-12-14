@@ -95,8 +95,17 @@ class VPNManager: ObservableObject {
     
     private func loadVPNPreference() async throws {
         do {
+            let tunnelId = Bundle.main.packetTunnelBundleIdentifier
             let managers = try await NETunnelProviderManager.loadAllFromPreferences()
             if let manager = managers.first {
+                if let proto = manager.protocolConfiguration as? NETunnelProviderProtocol,
+                   proto.providerBundleIdentifier != tunnelId {
+                    proto.providerBundleIdentifier = tunnelId
+                    manager.protocolConfiguration = proto
+                    manager.localizedDescription = "夜行"
+                    try await manager.saveToPreferences()
+                    try await manager.loadFromPreferences()
+                }
                 self.manager = manager
                 // After relaunch NEVPNStatusDidChange may not fire; read the live tunnel status.
                 self.state = manager.connection.status
@@ -104,10 +113,10 @@ class VPNManager: ObservableObject {
             }
             let newManager = NETunnelProviderManager()
             let `protocol` = NETunnelProviderProtocol()
-            `protocol`.providerBundleIdentifier = Bundle.main.baseBundleIdentifier + ".HiddifyPacketTunnel"
+            `protocol`.providerBundleIdentifier = tunnelId
             `protocol`.serverAddress = "localhost"
             newManager.protocolConfiguration = `protocol`
-            newManager.localizedDescription = "Hiddify"
+            newManager.localizedDescription = "夜行"
             try await newManager.saveToPreferences()
             try await newManager.loadFromPreferences()
             self.manager = newManager
@@ -202,7 +211,7 @@ class VPNManager: ObservableObject {
         guard let keys = nsDict["__SCOPED__"] as? NSDictionary else {
             return false
         }
-        for key: String in keys.allKeys as! [String] {
+        for key: String in keys.allKeys as? [String] ?? [] {
             if key == "tap" || key == "tun" || key == "ppp" || key == "ipsec" || key == "ipsec0" {
                 return true
             } else if key.starts(with: "utun") {

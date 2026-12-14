@@ -8,17 +8,69 @@
 import Foundation
 
 public enum FilePath {
-    public static let packageName = {
-        Bundle.main.infoDictionary?["BASE_BUNDLE_IDENTIFIER"] as? String ?? "unknown"
+    public static let packageName: String = {
+        if let id = Bundle.main.bundleIdentifier, !id.isEmpty {
+            for suffix in [".HiddifyPacketTunnel", ".HiddifyWidget"] where id.hasSuffix(suffix) {
+                return String(id.dropLast(suffix.count))
+            }
+            return id
+        }
+        return Bundle.main.infoDictionary?["BASE_BUNDLE_IDENTIFIER"] as? String ?? "apple.hiddify.com"
+    }()
+
+    private static func embeddedAppGroups() -> [String] {
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let content = String(data: data, encoding: .isoLatin1),
+              let start = content.range(of: "<plist"),
+              let end = content.range(of: "</plist>"),
+              start.lowerBound < end.upperBound else {
+            return []
+        }
+        let plistString = String(content[start.lowerBound..<end.upperBound])
+        guard let plistData = plistString.data(using: .utf8),
+              let plist = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any],
+              let groups = entitlements["com.apple.security.application-groups"] as? [String] else {
+            return []
+        }
+        return groups.filter { !$0.isEmpty && !$0.contains("*") }
+    }
+
+    private static let resolvedContainer: (groupName: String, url: URL) = {
+        var candidates: [String] = []
+        func appendUnique(_ value: String) {
+            if !value.isEmpty && !candidates.contains(value) {
+                candidates.append(value)
+            }
+        }
+        for group in embeddedAppGroups() {
+            appendUnique(group)
+        }
+        appendUnique("group.\(packageName)")
+        if let plistBase = Bundle.main.infoDictionary?["BASE_BUNDLE_IDENTIFIER"] as? String, !plistBase.isEmpty {
+            appendUnique("group.\(plistBase)")
+        }
+
+        let fm = FileManager.default
+        for group in candidates {
+            if let url = fm.containerURL(forSecurityApplicationGroupIdentifier: group) {
+                return (group, url)
+            }
+        }
+
+        let fallback = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? fm.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? fm.temporaryDirectory
+        try? fm.createDirectory(at: fallback, withIntermediateDirectories: true)
+        return (candidates.first ?? "group.\(packageName)", fallback)
     }()
 }
 
 public extension FilePath {
-    static let groupName = "group.\(packageName)"
+    static let groupName: String = resolvedContainer.groupName
 
-    private static let defaultSharedDirectory: URL! = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: FilePath.groupName)
-
-    static let sharedDirectory = defaultSharedDirectory!
+    static let sharedDirectory: URL = resolvedContainer.url
 
     static let cacheDirectory = sharedDirectory
         .appendingPathComponent("Library", isDirectory: true)
