@@ -104,7 +104,7 @@ class AboutPage extends HookConsumerWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(t.common.appTitle, style: Theme.of(context).textTheme.titleLarge),
+                      const Text(Constants.appName, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                       const Gap(4),
                       Text("${t.common.version} ${appInfo.presentVersion}"),
                     ],
@@ -118,11 +118,11 @@ class AboutPage extends HookConsumerWidget {
               ...conditionalTiles,
               if (conditionalTiles.isNotEmpty) const Divider(),
               ListTile(
-                title: Text(t.pages.about.reportProblem),
-                subtitle: Text(t.pages.about.reportProblemMsg),
-                trailing: const Icon(Icons.feedback_outlined),
+                title: const Text('夜行官网'),
+                subtitle: const Text('ss.yexing.cfd'),
+                trailing: const Icon(Icons.open_in_new_rounded),
                 onTap: () async {
-                  await ref.read(dialogNotifierProvider.notifier).showReportProblem();
+                  await UriUtils.tryLaunch(Uri.parse(Constants.telegramChannelUrl));
                 },
               ),
               ListTile(
@@ -130,30 +130,6 @@ class AboutPage extends HookConsumerWidget {
                 trailing: const Icon(Icons.open_in_new_rounded),
                 onTap: () async {
                   await UriUtils.tryLaunch(Uri.parse(Constants.githubUrl));
-                },
-              ),
-              ListTile(
-                title: Text(t.pages.about.telegramChannel),
-                trailing: const Icon(Icons.open_in_new_rounded),
-                onTap: () async {
-                  await UriUtils.tryLaunchAppOrWeb(
-                    Uri.parse(Constants.telegramChannelAppUrl),
-                    Uri.parse(Constants.telegramChannelUrl),
-                  );
-                },
-              ),
-              ListTile(
-                title: Text(t.pages.about.termsAndConditions),
-                trailing: const Icon(Icons.open_in_new_rounded),
-                onTap: () async {
-                  await UriUtils.tryLaunch(Uri.parse(Constants.termsAndConditionsUrl));
-                },
-              ),
-              ListTile(
-                title: Text(t.pages.about.privacyPolicy),
-                trailing: const Icon(Icons.open_in_new_rounded),
-                onTap: () async {
-                  await UriUtils.tryLaunch(Uri.parse(Constants.privacyPolicyUrl));
                 },
               ),
             ]),

@@ -3,25 +3,23 @@ import 'package:hiddify/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract class Constants {
-  static const appName = "Hiddify";
-  static const githubUrl = "https://github.com/hiddify/hiddify-next";
-  static const licenseUrl = "https://github.com/hiddify/hiddify-next?tab=License-1-ov-file#readme";
-  static const githubReleasesApiUrl = "https://api.github.com/repos/hiddify/hiddify-app/releases";
-  static const githubLatestReleaseUrl = "https://github.com/hiddify/hiddify-app/releases/latest";
-  static const telegramChannelUrl = "https://t.me/hiddify";
-  static const telegramChannelHandle = "@hiddify";
+  static const appName = "夜行";
+  static const githubUrl = "https://github.com/ou97292774/yexing-ios";
+  static const licenseUrl = "https://github.com/ou97292774/yexing-ios";
+  static const githubReleasesApiUrl = "https://api.github.com/repos/ou97292774/yexing-ios/releases";
+  static const githubLatestReleaseUrl = "https://github.com/ou97292774/yexing-ios/releases/latest";
+  static const telegramChannelUrl = "https://ss.yexing.cfd/";
+  static const telegramChannelHandle = "ss.yexing.cfd";
 
-  /// Opens the channel in the Telegram app; [telegramChannelUrl] when the app is not there.
-  static const telegramChannelAppUrl = "tg://resolve?domain=hiddify";
-  static const bugReportEmail = "bug@hiddify.com";
+  /// Opens the official portal in the browser.
+  static const telegramChannelAppUrl = "https://ss.yexing.cfd/";
+  static const bugReportEmail = "support@yexing.cfd";
 
-  /// The bot that turns a report into an issue; the app starts it with the device's details
-  /// (telegram_report_link.dart).
-  static const bugReportTelegramBot = "hiddify_issues_bot";
+  static const bugReportTelegramBot = "yexing";
   static const bugReportTelegramName = "@$bugReportTelegramBot";
-  static const bugReportGithubIssueUrl = "https://github.com/hiddify/hiddify-app/issues/new";
-  static const privacyPolicyUrl = "https://hiddify.com/privacy-policy/";
-  static const termsAndConditionsUrl = "https://hiddify.com/terms/";
+  static const bugReportGithubIssueUrl = "https://github.com/ou97292774/yexing-ios/issues/new";
+  static const privacyPolicyUrl = "https://ss.yexing.cfd/";
+  static const termsAndConditionsUrl = "https://ss.yexing.cfd/";
   static const cfWarpPrivacyPolicy = "https://www.cloudflare.com/application/privacypolicy/";
   static const cfWarpTermsOfService = "https://www.cloudflare.com/application/terms/";
 }

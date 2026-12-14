@@ -3,7 +3,6 @@ import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/router/adaptive_layout/my_adaptive_layout.dart';
-import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/custom_transition.dart';
 import 'package:hiddify/core/router/go_router/refresh_listenable.dart';
@@ -32,6 +31,7 @@ import 'package:hiddify/features/settings/overview/sections/routing_options_page
 import 'package:hiddify/features/settings/overview/sections/subscription_page.dart';
 import 'package:hiddify/features/settings/overview/sections/tls_tricks_page.dart';
 import 'package:hiddify/features/settings/overview/settings_page.dart';
+import 'package:hiddify/features/v2board/v2board.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -41,6 +41,7 @@ part 'routing_config_notifier.g.dart';
 // each branch in go router has its own focus scope
 final branchesScope = <String, FocusScopeNode>{
   'home': FocusScopeNode(),
+  'account': FocusScopeNode(),
   'profiles': FocusScopeNode(),
   'settings': FocusScopeNode(),
   'logs': FocusScopeNode(),
@@ -53,12 +54,12 @@ final loadingConfig = RoutingConfig(
 );
 
 String getNameOfBranch(bool isMobileBreakpoint, bool showProfilesAction, int index) => isMobileBreakpoint
-    ? ['home', 'settings'][index]
-    : ['home', if (showProfilesAction) 'profiles', 'settings', 'logs', 'about'][index];
+    ? ['home', 'account', 'settings'][index]
+    : ['home', 'account', if (showProfilesAction) 'profiles', 'settings', 'logs', 'about'][index];
 
 int getIndexOfBranch(bool isMobileBreakpoint, bool showProfilesAction, String name) => isMobileBreakpoint
-    ? ['home', 'settings'].indexOf(name)
-    : ['home', if (showProfilesAction) 'profiles', 'settings', 'logs', 'about'].indexOf(name);
+    ? ['home', 'account', 'settings'].indexOf(name)
+    : ['home', 'account', if (showProfilesAction) 'profiles', 'settings', 'logs', 'about'].indexOf(name);
 
 @Riverpod(keepAlive: true)
 class RoutingConfigNotifier extends _$RoutingConfigNotifier {
@@ -89,25 +90,14 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
         }
 
         if (!ref.read(Preferences.introCompleted)) {
-          // Intro is not completed
-          return url != null ? '/intro?url=$url' : '/intro';
+          return '/intro';
         } else if (state.matchedLocation == '/intro') {
-          // Intro is completed
-          // Current page in '/intro'
-          if (url != null && Uri.parse(url).host == 'import') {
-            WidgetsBinding.instance.addPostFrameCallback(
-              (_) =>
-                  ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(url: url, triggeredByDeepLink: true),
-            );
-          }
           return '/home';
         } else if (url != null && isHomeWidgetLink(Uri.parse(url))) {
-          // A tap on a home screen widget
           return homeWidgetLinkLocation(ref, Uri.parse(url));
-        } else if (url != null && Uri.parse(url).host == 'import') {
-          // Auto import profile from url
+        } else if (url != null && (LinkParser.protocols.contains(Uri.tryParse(url)?.scheme) || Uri.tryParse(url)?.host == 'import')) {
           WidgetsBinding.instance.addPostFrameCallback(
-            (_) => ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(url: url, triggeredByDeepLink: true),
+            (_) => ref.read(inAppNotificationControllerProvider).showErrorToast('已锁定仅使用夜行账号订阅，禁止外部链接导入'),
           );
           return '/home';
         } else if (url != null) {
@@ -116,7 +106,6 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
           return path;
         } else if (state.matchedLocation.contains('chain-options') &&
             (ref.watch(hasAnyProfileProvider).value == false)) {
-          // Prevent showing chainOptions while hasAnyProfile == false
           return '/settings';
         }
         return null;
@@ -159,6 +148,15 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
                         ),
                       ),
                   ],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: <GoRoute>[
+                GoRoute(
+                  name: 'account',
+                  path: '/account',
+                  builder: (_, _) => FocusScope(node: branchesScope['account'], child: const V2BoardAccountPage()),
                 ),
               ],
             ),

@@ -3,6 +3,7 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/app_info/app_info_provider.dart';
 import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/features/home/widget/connection_button.dart';
 import 'package:hiddify/features/home/widget/local_proxy_hint.dart';
@@ -53,13 +54,10 @@ class HomePage extends HookConsumerWidget {
             icon: const Icon(Icons.policy_outlined),
             onPressed: () => context.goNamed('leakTest'),
           ),
-          Semantics(
-            key: const ValueKey("profile_add_button"),
-            label: t.pages.profiles.add,
-            child: IconButton(
-              icon: Icon(Icons.add_rounded, color: theme.colorScheme.primary),
-              onPressed: () => ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(),
-            ),
+          IconButton(
+            tooltip: '夜行账号',
+            icon: Icon(Icons.account_circle_outlined, color: theme.colorScheme.primary),
+            onPressed: () => context.goNamed('account'),
           ),
           const Gap(8),
         ],
@@ -137,7 +135,18 @@ class HomePage extends HookConsumerWidget {
                                 isMain: true,
                                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                               ),
-                              _ => const Text(""),
+                              _ => Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                child: Card(
+                                  child: ListTile(
+                                    leading: Icon(Icons.account_circle_rounded, color: theme.colorScheme.primary),
+                                    title: const Text('登录夜行账号'),
+                                    subtitle: const Text('登录后将自动同步您的专属订阅'),
+                                    trailing: const Icon(Icons.chevron_right_rounded),
+                                    onTap: () => context.goNamed('account'),
+                                  ),
+                                ),
+                              ),
                             },
                             const SliverFillRemaining(
                               hasScrollBody: false,
@@ -225,7 +234,6 @@ class HomeTitle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = ref.watch(translationsProvider).requireValue;
     return Row(
       children: [
         // Both sides: the SVG is decoded after the first frame, and until then flutter_svg lays
@@ -236,7 +244,7 @@ class HomeTitle extends ConsumerWidget {
         Text.rich(
           TextSpan(
             children: [
-              TextSpan(text: t.common.appTitle),
+              const TextSpan(text: Constants.appName),
               const TextSpan(text: " "),
               const WidgetSpan(child: AppVersionLabel(), alignment: PlaceholderAlignment.middle),
             ],

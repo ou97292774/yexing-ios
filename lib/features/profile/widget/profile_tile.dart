@@ -8,17 +8,14 @@ import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/model/failures.dart';
 import 'package:hiddify/core/model/trusted_links.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
-import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
-import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
 import 'package:hiddify/core/widget/adaptive_icon.dart';
 import 'package:hiddify/core/widget/adaptive_menu.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
-import 'package:hiddify/features/profile/model/profile_protection.dart';
 import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
 import 'package:hiddify/features/profile/overview/profiles_notifier.dart';
-import 'package:hiddify/features/profile/protection/unlock_profile.dart';
 import 'package:hiddify/features/proxy/widget/server_upgrade.dart';
+import 'package:hiddify/features/v2board/v2board.dart';
 import 'package:hiddify/gen/fonts.gen.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -56,11 +53,7 @@ class ProfileTile extends HookConsumerWidget {
 
     void handleTap() {
       if (isMain) {
-        if (Breakpoint(context).isMobile()) {
-          ref.read(bottomSheetsNotifierProvider.notifier).showProfilesOverview();
-        } else {
-          context.goNamed('profiles');
-        }
+        context.goNamed('account');
         return;
       }
       if (selectActiveMutation.state.isInProgress) return;
@@ -288,9 +281,15 @@ class ProfileActionButton extends HookConsumerWidget {
             message: t.pages.profiles.update,
             child: InkWell(
               borderRadius: ProfileTileConst.startBorderRadius(Directionality.of(context), squareBottom: squareBottom),
-              onTap: () => ref
-                  .read(updateProfileNotifierProvider(profile.id).notifier)
-                  .updateProfile(profile as RemoteProfileEntity),
+              onTap: () {
+                if (ref.read(v2boardAccountProvider).isLoggedIn) {
+                  ref.read(v2boardAccountProvider.notifier).refreshAccount(syncSubscription: true, silent: false);
+                } else {
+                  ref
+                      .read(updateProfileNotifierProvider(profile.id).notifier)
+                      .updateProfile(profile as RemoteProfileEntity);
+                }
+              },
               child: const Icon(Icons.sync_rounded),
             ),
           ),
@@ -354,19 +353,17 @@ class ProfileActionsMenu extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
-    final lock = ref.watch(profileLockProvider(profile)).value ?? ProfileLock.open;
 
     final menuItems = [
-      AdaptiveMenuItem(
-        title: profile.pinned ? t.common.unpin : t.common.pin,
-        leadingIcon: Icon(profile.pinned ? Icons.push_pin : Icons.push_pin_outlined),
-        onTap: () => ref.read(profilesNotifierProvider.notifier).togglePin(profile),
-      ),
       if (profile case RemoteProfileEntity())
         AdaptiveMenuItem(
           title: t.common.update,
           leadingIcon: const Icon(Icons.sync_rounded),
           onTap: () {
+            if (ref.read(v2boardAccountProvider).isLoggedIn) {
+              ref.read(v2boardAccountProvider.notifier).refreshAccount(syncSubscription: true, silent: false);
+              return;
+            }
             if (ref.read(updateProfileNotifierProvider(profile.id)).isLoading) {
               return;
             }
@@ -374,58 +371,12 @@ class ProfileActionsMenu extends HookConsumerWidget {
           },
         ),
       AdaptiveMenuItem(
-        title: t.common.share,
-        leadingIcon: Icon(AdaptiveIcon(context).share),
-        onTap: () async {
-          final dialogs = ref.read(dialogNotifierProvider.notifier);
-          if (lock.isProtected) {
-            // an encrypted profile is shared only as the encrypted text it came as
-            final encrypted = switch (profile) {
-              RemoteProfileEntity(:final url) => url,
-              _ => await ref.read(profilesNotifierProvider.notifier).rawConfig(profile),
-            };
-            await dialogs.showShareProfile(name: profile.name, loadConfig: () async => '', encryptedText: encrypted);
-            return;
-          }
-          final link = switch (profile) {
-            RemoteProfileEntity(:final url, :final name) => LinkParser.generateSubShareLink(url, name),
-            _ => '',
-          };
-          await dialogs.showShareProfile(
-            name: profile.name,
-            link: link.isEmpty ? null : link,
-            loadConfig: () => ref.read(profilesNotifierProvider.notifier).generateConfig(profile),
-          );
+        title: '夜行账号中心',
+        leadingIcon: const Icon(Icons.account_circle_outlined),
+        onTap: () {
+          if (context.canPop()) context.pop();
+          context.goNamed('account');
         },
-      ),
-      if (lock.canEdit)
-        AdaptiveMenuItem(
-          leadingIcon: const Icon(Icons.edit_rounded),
-          title: t.common.edit,
-          onTap: () {
-            if (Breakpoint(context).isMobile()) context.pop();
-            context.goNamed('profileDetails', pathParameters: {'id': profile.id});
-          },
-        ),
-      if (lock.content != ProfileProtection.none)
-        AdaptiveMenuItem(
-          leadingIcon: const Icon(Icons.lock_open_rounded),
-          title: t.pages.profiles.protection.unlock,
-          onTap: () => unlockProfile(ref, profile),
-        ),
-      AdaptiveMenuItem(
-        leadingIcon: const Icon(Icons.delete_outline_rounded),
-        title: t.common.delete,
-        onTap: () async => await ref
-            .read(dialogNotifierProvider.notifier)
-            .showConfirmation(
-              title: t.dialogs.confirmation.profile.delete.title,
-              message: t.dialogs.confirmation.profile.delete.msg,
-            )
-            .then((deleteConfirmed) async {
-              if (!deleteConfirmed) return;
-              await ref.read(profilesNotifierProvider.notifier).deleteProfile(profile);
-            }),
       ),
     ];
 
